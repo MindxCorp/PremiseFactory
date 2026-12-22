@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PremiseFactory — Copi Symbolic Logic Workbench</title>
+  <link rel="stylesheet" href="/static/css/theme.css" />
+  <link rel="stylesheet" href="/static/css/workbench.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="pf-shell">
+    <!-- ======================================================================
+         TOP APPLICATION BAR (Standalone Shell)
+         ====================================================================== -->
+    <header class="pf-header">
+      <div class="pf-brand">
+        <div class="pf-brand-mark" aria-hidden="true">🏭</div>
+        <div>
+          <h1>
+            PremiseFactory
+            <span id="pf-version-badge" class="pf-badge">v0.1.0</span>
+          </h1>
+          <p>Multi-Layer Context Extraction, Logical Premise Simplification &amp; Copi Symbolic Logic Workbench</p>
+        </div>
+      </div>
+
+      <div class="pf-header-actions">
+        <span id="pf-llm-status-pill" class="pf-badge" title="Configured semantic extraction engine">
+          ⚡ Deterministic Engine
+        </span>
+        <button id="pf-btn-export-md" class="btn btn-outline btn-sm" disabled title="Download analysis report as Markdown">
+          <span>📄</span> Export Report
+        </button>
+        <button id="pf-btn-export-json" class="btn btn-outline btn-sm" disabled title="Download structured extraction JSON">
+          <span>📦</span> Export JSON
+        </button>
+        <button id="pf-btn-settings" class="btn btn-outline btn-sm" title="Configure optional LLM extraction provider">
+          <span>⚙️</span> LLM Settings
+        </button>
+        <button id="pf-btn-reset" class="btn btn-danger-outline btn-sm" title="Clear saved inputs and results">
+          <span>🔄</span> Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         LAYER 1: SOURCE DOCUMENT INGESTION
+         ====================================================================== -->
+    <section class="pf-card" aria-label="Source Document Input">
+      <div class="pf-card-header">
+        <div class="pf-card-title">
+          <span>📥</span>
+          <span>Source Document Input</span>
+          <span class="pf-badge">LAYER 1 INGESTION</span>
+        </div>
+        <div class="pf-tabs" role="tablist">
+          <button class="pf-tab-btn active" data-input-tab="text" role="tab">
+            📝 Text Input
+          </button>
+          <button class="pf-tab-btn" data-input-tab="file" role="tab">
+            📄 File Upload (PDF / DOCX / TXT / HTML)
+          </button>
+          <button class="pf-tab-btn" data-input-tab="url" role="tab">
+            🌐 URL Fetch
+          </button>
+        </div>
+      </div>
+
+      <!-- Pane 1: Text Input -->
+      <div id="input-pane-text" class="pf-input-pane active">
+        <textarea
+          id="pf-text-input"
+          class="pf-textarea"
+          rows="6"
+          placeholder="Paste any paragraph, essay, legal/scientific argument, or set of statements to extract simplified logical premises and Copi symbolic ASTs... (Ctrl+Enter to extract)"
+        ></textarea>
+      </div>
+
+      <!-- Pane 2: File Upload -->
+      <div id="input-pane-file" class="pf-input-pane">
+        <div id="pf-dropzone" class="pf-dropzone">
+          <div class="pf-dropzone-icon">📂</div>
+          <div style="font-weight: 600; color: #fff; margin-bottom: 4px;">
+            Drop a document here or click to browse
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">
+            Context-preserving extraction from <code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, <code>.md</code>, <code>.html</code>, <code>.rtf</code>, <code>.json</code>, <code>.csv</code> (up to 12 MB)
+          </div>
+          <input
+            type="file"
+            id="pf-file-input"
+            class="hidden"
+            accept=".pdf,.docx,.txt,.md,.rst,.html,.htm,.rtf,.json,.csv"
+          />
+          <div id="pf-file-meta" class="pf-file-meta hidden"></div>
+        </div>
+      </div>
+
+      <!-- Pane 3: URL Fetch -->
+      <div id="input-pane-url" class="pf-input-pane">
+        <div class="pf-url-row">
+          <input
+            type="url"
+            id="pf-url-input"
+            class="pf-url-input"
+            placeholder="https://example.org/article-or-document.html (or .pdf / .txt)"
+          />
+        </div>
+        <small class="field-hint">
+          Fetches the remote page or document, strips navigation boilerplate, and preserves headings, paragraphs, and argument structure.
+        </small>
+      </div>
+
+      <!-- Example Presets & Extraction Trigger -->
+      <div class="pf-controls-bar">
+        <div class="pf-presets">
+          <span style="font-size: 0.75rem; color: var(--text-dim); font-weight: 600;">Examples:</span>
+          <button class="pf-preset-chip" data-preset="socrates">🏛️ Socrates Syllogism</button>
+          <button class="pf-preset-chip" data-preset="chained">🔗 Multi-Argument Chain</button>
+          <button class="pf-preset-chip" data-preset="policy_brief">📚 Multi-Section Policy Brief</button>
+          <button class="pf-preset-chip" data-preset="copi_rules">📐 Copi 19-Rule Proof</button>
+          <button class="pf-preset-chip" data-preset="fallacy">⚠️ Invalid Fallacy</button>
+        </div>
+
+        <div class="pf-action-group">
+          <label style="font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+            Engine:
+            <select id="pf-extraction-mode" class="form-select" style="width: auto; padding: 6px 10px;">
+              <option value="auto" selected>🧠 Auto (Chunked LLM Map-Reduce + Copi AST)</option>
+              <option value="deterministic">⚡ Deterministic Copi Rules (Instant)</option>
+              <option value="llm">🤖 LLM Deep Map-Reduce Extraction</option>
+            </select>
+          </label>
+          <label style="font-size: 0.78rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;" title="Max characters per chunk when map-reducing large documents">
+            Chunk:
+            <select id="pf-chunk-size" class="form-select" style="width: auto; padding: 6px 8px;">
+              <option value="3500">3.5k (Small LLM)</option>
+              <option value="5500" selected>5.5k (Balanced)</option>
+              <option value="10000">10k (Long Context)</option>
+            </select>
+          </label>
+          <button id="pf-btn-analyze" class="btn btn-primary">
+            <span>⚙️</span> Extract Premises &amp; Hierarchy
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Rolling Extraction Progress Log Panel -->
+    <section id="pf-progress-panel" class="pf-progress-panel hidden" aria-label="Live Extraction Progress Log">
+      <div class="pf-progress-header">
+        <div class="pf-progress-title">
+          <span id="pf-progress-spinner" class="pf-spinner" aria-hidden="true"></span>
+          <strong id="pf-progress-headline">Extraction Progress Log</strong>
+          <span id="pf-progress-pct" class="pf-badge">0%</span>
+          <span id="pf-progress-elapsed" class="pf-badge">0.0s</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button id="pf-btn-cancel-extract" class="btn btn-danger-outline btn-sm hidden" type="button">
+            ⏹ Cancel
+          </button>
+          <button id="pf-btn-toggle-log" class="btn btn-outline btn-sm" type="button">
+            ▾ Collapse Log
+          </button>
+        </div>
+      </div>
+      <div class="pf-progress-track">
+        <div id="pf-progress-fill" class="pf-progress-fill" style="width: 0%;"></div>
+      </div>
+      <div id="pf-progress-log" class="pf-log-stream" role="log" aria-live="polite"></div>
+    </section>
+
+    <!-- Status / Warnings Banner -->
+    <div id="pf-status-banner" class="pf-status-banner info hidden" role="status"></div>
+
+    <!-- ======================================================================
+         DUAL PRIMARY OUTPUT WORKBENCH
+         ====================================================================== -->
+    <section class="pf-outputs-grid" aria-label="Primary Extraction Outputs">
+      <!-- OUTPUT 1: Simplified Logical Premises in Text -->
+      <div class="pf-card pf-output-card">
+        <div class="pf-card-header" style="margin-bottom: 4px;">
+          <div class="pf-card-title">
+            <span>📜</span>
+            <span>Output 1: Logical Premises (Simplified Text)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <div class="pf-mini-tabs" role="group" aria-label="Premises granularity">
+              <button class="pf-mini-tab active" data-prem-view="full">Full</button>
+              <button class="pf-mini-tab" data-prem-view="macro">Macro Chain</button>
+            </div>
+            <span class="pf-badge" id="pf-arg-count-badge">0 Arguments</span>
+          </div>
+        </div>
+
+        <textarea
+          id="pf-output-premises"
+          class="pf-textarea"
+          rows="10"
+          placeholder="Simplified simple and compound logical premises and conclusions will appear here (e.g., All humans are mortals. / Socrates is human. / Therefore, Socrates is mortal.)"
+        ></textarea>
+
+        <div class="pf-output-toolbar">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="pf-btn-load-evaluator" class="btn btn-emerald btn-sm" disabled title="Load extracted formulas into the Direct Symbolic Evaluator">
+              <span>⚡</span> Load into Evaluator
+            </button>
+            <button id="pf-btn-copy-premises" class="btn btn-outline btn-sm">
+              <span>📋</span> Copy Premises
+            </button>
+          </div>
+          <span style="font-size: 0.74rem; color: var(--text-dim);">Editable — changes auto-save locally</span>
+        </div>
+      </div>
+
+      <!-- OUTPUT 2: Algebraic / Copi Symbolic & AST Representation -->
+      <div class="pf-card pf-output-card">
+        <div class="pf-card-header" style="margin-bottom: 4px;">
+          <div class="pf-card-title">
+            <span>🔣</span>
+            <span>Output 2: Algebraic Symbols (Copi &amp; AST)</span>
+          </div>
+          <div class="pf-mini-tabs">
+            <button class="pf-mini-tab active" data-sym-view="combined">Combined</button>
+            <button class="pf-mini-tab" data-sym-view="copi">Copi (~ • ∨ ⊃ ≡)</button>
+            <button class="pf-mini-tab" data-sym-view="ast">AST S-Expr</button>
+            <button class="pf-mini-tab" data-sym-view="ascii">ASCII</button>
+            <button class="pf-mini-tab" data-sym-view="macro_copi">Macro Copi</button>
+            <button class="pf-mini-tab" data-sym-view="macro_ast">Macro AST</button>
+          </div>
+        </div>
+
+        <textarea
+          id="pf-output-symbolic"
+          class="pf-textarea mono"
+          rows="10"
+          placeholder="Document-wide consistent entity symbols, Copi notation (~, •, ∨, ⊃, ≡, (x), (∃x)), and AST node formats ((NOT p), (AND p q), (IMP p q), (FORALL x (P x))) will appear here..."
+        ></textarea>
+
+        <div class="pf-output-toolbar">
+          <div id="pf-entity-chips" class="pf-legend-chips">
+            <span style="font-size: 0.78rem; color: var(--text-dim);">Entity symbol registry will appear after extraction.</span>
+          </div>
+          <button id="pf-btn-copy-symbolic" class="btn btn-outline btn-sm">
+            <span>📋</span> Copy Symbols
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         EXTENSIBLE ANALYSIS WORKSPACE (Pluggable Tab Views)
+         ====================================================================== -->
+    <section class="pf-card" aria-label="Deep Symbolic Analysis Workspace">
+      <div class="pf-card-header">
+        <div id="pf-workspace-tabs" class="pf-tabs" role="tablist">
+          <button class="pf-tab-btn active" data-ws-tab="hierarchy" role="tab">
+            🌳 Hierarchy &amp; Chain of Thought
+          </button>
+          <button class="pf-tab-btn" data-ws-tab="projection" role="tab">
+            🔮 Conclusion Projection Sandbox
+          </button>
+          <button class="pf-tab-btn" data-ws-tab="truthtable" role="tab">
+            📊 Copi Truth Tables &amp; Validity
+          </button>
+          <button class="pf-tab-btn" data-ws-tab="proofs" role="tab">
+            ⚖️ 19-Rule Proofs &amp; AST Sandbox
+          </button>
+          <button class="pf-tab-btn" data-ws-tab="layers" role="tab">
+            🧱 Multi-Layer Pipeline Inspector
+          </button>
+          <button class="pf-tab-btn" data-ws-tab="reference" role="tab">
+            📖 Copi Symbols &amp; 19 Rules Reference
+          </button>
+        </div>
+        <span class="pf-badge" id="pf-engine-badge">Ready</span>
+      </div>
+
+      <!-- Workspace View 0: Hierarchical Concept-Block DAG & Chain of Thought -->
+      <div id="ws-pane-hierarchy" class="pf-workspace-pane active">
+        <div id="pf-hierarchy-container"></div>
+      </div>
+
+      <!-- Workspace View 0b: Possible Conclusions & Alternate Views Sandbox -->
+      <div id="ws-pane-projection" class="pf-workspace-pane">
+        <div id="pf-projection-container"></div>
+      </div>
+
+      <!-- Workspace View 1: Copi Truth Tables & Direct Evaluator -->
+      <div id="ws-pane-truthtable" class="pf-workspace-pane">
+        <div id="pf-truthtable-container">
+          <p style="color: var(--text-muted); font-size: 0.88rem;">
+            Extract premises above (or load one of the example arguments) to generate Copi-style
+            <strong>2<sup>n</sup></strong> truth tables with highlighted critical (all-premises-true) rows and validity verdicts.
+          </p>
+        </div>
+
+        <div class="pf-arg-section" style="margin-top: 18px; margin-bottom: 0;">
+          <div class="pf-arg-header">
+            <div style="font-weight: 700; color: #fff;">⚡ Direct Copi / AST Truth Table &amp; Proof Evaluator</div>
+            <span class="pf-badge">TEST CUSTOM FORMULAS</span>
+          </div>
+          <div class="pf-eval-grid">
+            <div>
+              <label class="form-label" for="pf-custom-premises">
+                Premises (one per line — Copi symbols or AST S-Expressions):
+              </label>
+              <textarea id="pf-custom-premises" class="pf-textarea mono" rows="3" placeholder="(IMP P Q)&#10;(IMP Q R)&#10;P"></textarea>
+            </div>
+            <div>
+              <label class="form-label" for="pf-custom-conclusion">Conclusion:</label>
+              <input id="pf-custom-conclusion" class="pf-url-input" style="width: 100%;" placeholder="R" />
+            </div>
+            <button id="pf-btn-eval-custom" class="btn btn-action" style="height: 42px;">
+              Verify &amp; Prove
+            </button>
+          </div>
+          <div id="pf-custom-eval-result" style="margin-top: 12px;"></div>
+        </div>
+      </div>
+
+      <!-- Workspace View 2: 19-Rule Proofs & Interactive AST Sandbox -->
+      <div id="ws-pane-proofs" class="pf-workspace-pane">
+        <div id="pf-proofs-container" style="margin-bottom: 18px;">
+          <p style="color: var(--text-muted); font-size: 0.88rem;">
+            Automated step-by-step Copi derivations (using Part A Rules of Inference &amp; Part B Rules of Replacement) will appear here after extraction.
+          </p>
+        </div>
+
+        <div class="pf-sandbox-grid">
+          <!-- Part A: Forward-Chaining Inference Stepper -->
+          <div class="pf-arg-section" style="margin-bottom: 0;">
+            <div class="pf-arg-header">
+              <div style="font-weight: 700; color: #fff;">Part A: Rules of Inference Stepper (Top-Level Lines)</div>
+              <span class="pf-badge">MP • MT • HS • DS • CD • DD • Abs • Simp • Conj • Add</span>
+            </div>
+            <label class="form-label" for="sb-inf-lines">Active Proof State Lines (one per line):</label>
+            <textarea id="sb-inf-lines" class="pf-textarea mono" rows="3">(IMP P Q)
+(IMP Q R)
+P</textarea>
+            <div style="display: flex; gap: 8px; margin-top: 8px; align-items: center;">
+              <input id="sb-inf-goal" class="pf-url-input" placeholder="Optional target goal (constrains Add), e.g. (OR R S)" style="padding: 8px 10px; font-size: 0.82rem;" />
+              <button id="pf-btn-run-inf" class="btn btn-action">Emit Steps</button>
+            </div>
+            <div id="sb-inf-output" style="margin-top: 10px;"></div>
+          </div>
+
+          <!-- Part B: Bidirectional AST Replacement Rewriter -->
+          <div class="pf-arg-section" style="margin-bottom: 0;">
+            <div class="pf-arg-header">
+              <div style="font-weight: 700; color: #fff;">Part B: Rules of Replacement Rewriter (Sub-Tree AST)</div>
+              <span class="pf-badge">DeM • Com • Assoc • Dist • DN • Trans • Impl • Equiv • Exp • Taut</span>
+            </div>
+            <label class="form-label" for="sb-rep-formula">Formula (AST or Copi notation):</label>
+            <input id="sb-rep-formula" class="pf-url-input" value="(NOT (AND P Q))" style="width: 100%; padding: 9px 12px; margin-bottom: 8px;" />
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <select id="sb-rep-rule" class="form-select" style="flex: 1;">
+                <option value="">All Applicable Replacement Rules</option>
+                <option value="DeM">10. De Morgan's Theorems (DeM)</option>
+                <option value="Com">11. Commutation (Com)</option>
+                <option value="Assoc">12. Association (Assoc)</option>
+                <option value="Dist">13. Distribution (Dist)</option>
+                <option value="DN">14. Double Negation (DN)</option>
+                <option value="Trans">15. Transposition (Trans)</option>
+                <option value="Impl">16. Material Implication (Impl)</option>
+                <option value="Equiv">17. Material Equivalence (Equiv)</option>
+                <option value="Exp">18. Exportation (Exp)</option>
+                <option value="Taut">19. Tautology (Taut)</option>
+              </select>
+              <button id="pf-btn-run-rep" class="btn btn-action">Rewrite AST</button>
+            </div>
+            <div id="sb-rep-output" style="margin-top: 10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workspace View 3: Multi-Layer Pipeline Inspector -->
+      <div id="ws-pane-layers" class="pf-workspace-pane">
+        <div id="pf-layers-container">
+          <p style="color: var(--text-muted); font-size: 0.88rem;">
+            Run an extraction to inspect Layer 1 (Context-Preserving Document Blocks), Layer 2 (Raw-to-Simplified Statement Normalization &amp; Consistent Entity Mapping), and Layer 3 (Multi-Argument Chaining).
+          </p>
+        </div>
+      </div>
+
+      <!-- Workspace View 4: Copi Symbols & 19 Rules Reference -->
+      <div id="ws-pane-reference" class="pf-workspace-pane">
+        <div id="pf-reference-container">
+          <p style="color: var(--text-muted);">Loading Copi Symbolic Logic reference catalog...</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pf-footer">
+      PremiseFactory — Standalone Copi Symbolic Logic Extraction &amp; Formal Verification Workbench
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       OPTIONAL LLM ENGINE SETTINGS MODAL
+       ======================================================================== -->
+  <div id="pf-settings-modal" class="pf-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pf-settings-title">
+    <div class="pf-modal">
+      <div class="pf-modal-header">
+        <h2 id="pf-settings-title">⚙️ Extraction LLM Settings (Optional)</h2>
+        <button id="pf-btn-close-settings" class="btn btn-outline btn-sm">✕</button>
+      </div>
+      <div class="pf-modal-body">
+        <p style="font-size: 0.82rem; color: var(--text-muted);">
+          PremiseFactory runs 100% offline with its deterministic Copi engine by default. Configure an optional LLM below to enable deep semantic extraction in <strong>Auto</strong> or <strong>LLM</strong> mode (all LLM outputs are strictly AST-verified).
+        </p>
+
+        <div>
+          <label class="form-label" for="cfg-provider">LLM Provider</label>
+          <select id="cfg-provider" class="form-select">
+            <option value="none">None — Deterministic Copi Rules Only (Offline)</option>
+            <option value="ollama">Ollama (Local / Remote)</option>
+            <option value="openai">OpenAI API</option>
+            <option value="anthropic">Anthropic Claude API</option>
+            <option value="custom">Custom OpenAI-Compatible Endpoint</option>
+          </select>
+        </div>
+
+        <div id="cfg-provider-fields" class="pf-provider-box hidden">
+          <div>
+            <label class="form-label" for="cfg-model">Model Name</label>
+            <input id="cfg-model" class="form-input" placeholder="e.g. deepseek-r1:14b, gpt-4o-mini, claude-3-5-sonnet-latest" />
+          </div>
+
+          <div id="cfg-ollama-group" class="hidden">
+            <label class="form-label" for="cfg-ollama-url">Ollama Base URL</label>
+            <div style="display: flex; gap: 8px;">
+              <input id="cfg-ollama-url" class="form-input" value="http://127.0.0.1:11434" />
+              <button id="pf-btn-detect-ollama" class="btn btn-outline btn-sm" type="button">Detect Models</button>
+            </div>
+            <div id="cfg-ollama-models" class="field-hint"></div>
+          </div>
+
+          <div id="cfg-openai-group" class="hidden">
+            <label class="form-label" for="cfg-openai-key">OpenAI API Key</label>
+            <input id="cfg-openai-key" type="password" class="form-input" placeholder="sk-... (leave blank to keep existing key)" />
+            <small id="cfg-openai-hint" class="field-hint"></small>
+          </div>
+
+          <div id="cfg-anthropic-group" class="hidden">
+            <label class="form-label" for="cfg-anthropic-key">Anthropic API Key</label>
+            <input id="cfg-anthropic-key" type="password" class="form-input" placeholder="sk-ant-... (leave blank to keep existing key)" />
+            <small id="cfg-anthropic-hint" class="field-hint"></small>
+          </div>
+
+          <div id="cfg-custom-group" class="hidden">
+            <div class="pf-form-row">
+              <div>
+                <label class="form-label" for="cfg-custom-url">Base URL</label>
+                <input id="cfg-custom-url" class="form-input" placeholder="https://api.deepseek.com/v1" />
+              </div>
+              <div>
+                <label class="form-label" for="cfg-custom-key">API Key</label>
+                <input id="cfg-custom-key" type="password" class="form-input" placeholder="Optional API key" />
+              </div>
+            </div>
+            <small id="cfg-custom-hint" class="field-hint"></small>
+          </div>
+
+          <div class="pf-form-row">
+            <div>
+              <label class="form-label" for="cfg-temperature">Temperature</label>
+              <input id="cfg-temperature" type="number" step="0.05" min="0" max="1" class="form-input" value="0.1" />
+            </div>
+            <div>
+              <label class="form-label" for="cfg-timeout">Timeout (seconds)</label>
+              <input id="cfg-timeout" type="number" step="5" min="5" max="300" class="form-input" value="45" />
+            </div>
+          </div>
+        </div>
+
+        <div id="cfg-status-msg" class="pf-status-banner info hidden"></div>
+      </div>
+      <div class="pf-modal-footer">
+        <button id="pf-btn-cancel-settings" class="btn btn-outline">Cancel</button>
+        <button id="pf-btn-save-settings" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
