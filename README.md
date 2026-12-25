@@ -1,5 +1,7 @@
 # PremiseFactory
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+
 **PremiseFactory** is a standalone multi-layer logical extraction, hierarchical argument mapping, and formal verification workbench built around **Copi's Symbolic Logic** and **SymPy SAT** verification.
 
 > **Why PremiseFactory? Key Use Cases**
@@ -135,3 +137,9 @@ PremiseFactory/
 ```bash
 pytest -v
 ```
+
+---
+
+## License
+
+PremiseFactory is free software licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see the [LICENSE](LICENSE) file for full details.
